@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وصلني - Wassilny</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="/socket.io/socket.io.js"></script>
+<style>body{font-family:system-ui} .hidden{display:none}</style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+<div class="max-w-md mx-auto p-4">
+<div class="bg-green-600 text-white p-5 rounded-2xl text-center mb-4">
+<h1 class="text-3xl font-bold">🚕 وصلني</h1>
+<p>توصيل داخل المنيا - أرخص وأسرع</p>
+<p class="text-sm mt-1">من المنيا لكل القرى والمراكز</p>
+</div>
+
+<div class="bg-white p-4 rounded-2xl shadow mb-4 flex gap-2">
+<button onclick="showTab('passenger')" id="btn-pass" class="flex-1 bg-green-600 text-white py-2 rounded-xl font-bold">أنا راكب 🙋</button>
+<button onclick="showTab('driver')" id="btn-driver" class="flex-1 bg-gray-200 py-2 rounded-xl font-bold">أنا سواق 🚗</button>
+</div>
+
+<!-- PASSENGER -->
+<div id="tab-passenger" class="bg-white p-4 rounded-2xl shadow">
+<h2 class="font-bold text-lg mb-3">اطلب توصيلة</h2>
+<label class="text-sm">اسمك</label>
+<input id="p-name" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: عبدالله">
+<label class="text-sm">من فين؟</label>
+<input id="p-from" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: المنيا - شلبي">
+<label class="text-sm">رايح فين؟</label>
+<input id="p-to" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: سمالوط">
+<label class="text-sm">رقم تليفونك</label>
+<input id="p-phone" class="w-full border p-2 rounded-xl mb-3" placeholder="01xxxxxxxxx">
+<button onclick="sendRequest()" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg">اطلب دلوقتي 🚀</button>
+<div id="p-status" class="mt-3 text-center font-bold text-green-700"></div>
+<div id="drivers-list" class="mt-4"></div>
+</div>
+
+<!-- DRIVER -->
+<div id="tab-driver" class="bg-white p-4 rounded-2xl shadow hidden">
+<h2 class="font-bold text-lg mb-3">سجل كسواق</h2>
+<label class="text-sm">اسمك</label>
+<input id="d-name" class="w-full border p-2 rounded-xl mb-2" placeholder="اسم السواق">
+<label class="text-sm">نوع العربية</label>
+<input id="d-car" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: توكتوك - ملاكي - تاكسي">
+<label class="text-sm">منطقتك</label>
+<input id="d-area" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: المنيا - أبو قرقاص">
+<label class="text-sm">رقم تليفونك</label>
+<input id="d-phone" class="w-full border p-2 rounded-xl mb-3" placeholder="01xxxxxxxxx">
+<button onclick="goOnline()" class="w-full bg-black text-white py-3 rounded-xl font-bold">ابقى متاح للشغل ✅</button>
+<div id="d-status" class="mt-3 text-center font-bold"></div>
+<h3 class="font-bold mt-5 mb-2">الطلبات اللي جاية:</h3>
+<div id="requests-list" class="space-y-2"><p class="text-gray-500 text-sm">لسه مفيش طلبات...</p></div>
+</div>
+
+<div class="text-center text-xs text-gray-500 mt-6">وصلني © 2026 - معمول بحب في المنيا ❤️</div>
+</div>
+
+<script>
+const socket = io();
+function showTab(t){
+  document.getElementById('tab-passenger').classList.toggle('hidden', t!=='passenger');
+  document.getElementById('tab-driver').classList.toggle('hidden', t!=='driver');
+  document.getElementById('btn-pass').className = t==='passenger' ? 'flex-1 bg-green-600 text-white py-2 rounded-xl font-bold' : 'flex-1 bg-gray-200 py-2 rounded-xl font-bold';
+  document.getElementById('btn-driver').className = t==='driver' ? 'flex-1 bg-black text-white py-2 rounded-xl font-bold' : 'flex-1 bg-gray-200 py-2 rounded-xl font-bold';
+}
+function sendRequest(){
+  const data = { name: document.getElementById('p-name').value, from: document.getElementById('p-from').value, to: document.getElementById('p-to').value, phone: document.getElementById('p-phone').value, time: new Date().toLocaleTimeString('ar-EG') };
+  if(!data.name || !data.from || !data.to){ alert('كمل البيانات الأول'); return; }
+  socket.emit('new-request', data);
+  document.getElementById('p-status').innerText = 'تم ارسال طلبك ✅ مستني سواق يقبله...';
+}
+function goOnline(){
+  const driver = { name: document.getElementById('d-name').value, car: document.getElementById('d-car').value, area: document.getElementById('d-area').value, phone: document.getElementById('d-phone').value };
+  if(!driver.name || !driver.car){ alert('كمل بياناتك'); return; }
+  socket.emit('driver-online', driver);
+  document.getElementById('d-status').innerText = 'انت دلوقتي متاح ✅ مستني طلبات...';
+}
+socket.on('drivers-update', (drivers)=>{
+  let html = '<h3 class="font-bold mb-2">السواقين المتاحين ('+drivers.length+'):</h3>';
+  drivers.forEach(d=>{ html += '<div class="border p-2 rounded-xl mb-1">🚗 '+d.name+' - '+d.car+' - '+d.area+'<br><a class="text-green-700 font-bold" href="tel:'+d.phone+'">اتصل: '+d.phone+'</a></div>'; });
+  document.getElementById('drivers-list').innerHTML = drivers.length ? html : '';
+});
+socket.on('new-request-to-drivers', (r)=>{
+  const div = document.getElementById('requests-list');
+  if(div.innerText.includes('لسه مفيش')) div.innerHTML='';
+  div.innerHTML = '<div class="border-2 border-green-500 p-3 rounded-xl bg-green-50"><b>طلب جديد 🔥</b><br>الراكب: '+r.name+'<br>من: '+r.from+'<br>إلى: '+r.to+'<br><a class="text-green-700 font-bold" href="tel:'+r.phone+'">اتصل بالراكب: '+r.phone+'</a><br><button onclick="acceptReq(\''+r.name+'\')" class="mt-2 bg-green-600 text-white px-4 py-2 rounded-xl w-full">اقبل الطلب ✅</button></div>' + div.innerHTML;
+});
+function acceptReq(name){ socket.emit('accept-request', {name}); alert('قبلت طلب '+name+' كلمه على طول!'); }
+socket.on('request-accepted', (d)=>{ document.getElementById('p-status').innerText = 'سواق قبل طلبك 🎉 هيكلمك دلوقتي!'; });
+</script>
+</body>
+</html>
