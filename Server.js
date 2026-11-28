@@ -32,8 +32,20 @@ io.on('connection', (socket) => {
 
   socket.on('accept-request', (data) => {
     io.emit('request-accepted', data);
+    ;)}`
+      socket.on('counter-offer', (data) => {
+    var driver = drivers.find(d => d.id === socket.id);
+    var driverName = driver ? (driver.name || 'الكابتن') : 'الكابتن';
+    io.emit('counter-offer-received', { driver: driverName, price: data.price, name: data.name });
   });
 
+  socket.on('accept-counter', (data) => {
+    io.emit('counter-accepted', data);
+  });
+
+  socket.on('reject-counter', (data) => {
+    io.emit('counter-rejected', data);
+  });
   socket.on('disconnect', () => {
     drivers = drivers.filter(d => d.id !== socket.id);
     io.emit('drivers-update', drivers);
