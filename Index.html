@@ -83,12 +83,23 @@ socket.on('drivers-update', (drivers)=>{
   document.getElementById('drivers-list').innerHTML = drivers.length ? html : '';
 });
 socket.on('new-request-to-drivers', (r)=>{
-  const div = document.getElementById('requests-list');
-  if(div.innerText.includes('لسه مفيش')) div.innerHTML='';
-  div.innerHTML = '<div class="border-2 border-green-500 p-3 rounded-xl bg-green-50"><b>طلب جديد 🔥</b><br>الراكب: '+r.name+'<br>من: '+r.from+'<br>إلى: '+r.to+'<br><a class="text-green-700 font-bold" href="tel:'+r.phone+'">اتصل بالراكب: '+r.phone+'</a><br><button onclick="acceptReq(\''+r.name+'\')" class="mt-2 bg-green-600 text-white px-4 py-2 rounded-xl w-full">اقبل الطلب ✅</button></div>' + div.innerHTML;
+ const div = document.getElementById('requests-list');
+ if(div.innerText.includes('مفيش')) div.innerHTML='';
+ var html = '<div class="border-2 border-green-500 p-3 rounded-xl bg-green-50"><b>طلب جديد</b><br>من: ' + r.from + '<br>إلى: ' + r.to + '<br>السعر: ' + r.price + ' جنيه<br><div class="flex gap-2 mt-2"><button onclick="acceptReq(\'' + r.name + '\')" class="flex-1 bg-green-600 text-white py-2 rounded-xl">قبول ' + r.price + '</button><button onclick="counterOffer(\'' + r.name + '\')" class="flex-1 bg-yellow-500 text-white py-2 rounded-xl">فاوض مرة واحدة</button></div></div>';
+ div.innerHTML += html;
 });
-function acceptReq(name){ socket.emit('accept-request', {name}); alert('قبلت طلب '+name+' كلمه على طول!'); }
-socket.on('request-accepted', (d)=>{ document.getElementById('p-status').innerText = 'سواق قبل طلبك 🎉 هيكلمك دلوقتي!'; });
-</script>
+function acceptReq(name){ socket.emit('accept-request', {name}); alert('تم قبول الطلب ✅'); }
+function counterOffer(name){
+  var newPrice = prompt('الكابتن، الزبون طالب بسعر معين، هتفاوض بكام؟ اكتب سعرك:');
+  if(!newPrice) return;
+  socket.emit('counter-offer', {name: name, price: newPrice});
+  alert('بعت للزبون انك طالب ' + newPrice + ' جنيه، مستني رده...');
+}
+socket.on('request-accepted', (d)=>{ document.getElementById('p-status').innerText = 'تم قبول طلبك من ' + d.driver + ' 🎉'; });
+socket.on('counter-offer-received', (d)=>{
+  var ok = confirm('الكابتن ' + d.driver + ' بيقولك: لا، السعر ' + d.price + ' جنيه بدل سعرك، موافق؟\nدوس موافق عشان تقبل، أو إلغاء عشان ترفض');
+  if(ok){ socket.emit('accept-counter', {driver: d.driver, price: d.price}); document.getElementById('p-status').innerText = 'اتفقتوا على ' + d.price + ' جنيه 🎉'; }
+  else { socket.emit('reject-counter', {driver: d.driver}); document.getElementById('p-status').innerText = 'رفضت سعر الكابتن، مستني كابتن تاني...'; }
+});
 </body>
 </html>
