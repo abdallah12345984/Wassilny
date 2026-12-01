@@ -48,6 +48,12 @@
 <input id="d-area" class="w-full border p-2 rounded-xl mb-2" placeholder="مثال: المنيا - أبو قرقاص">
 <label class="text-sm">رقم تليفونك</label>
 <input id="d-phone" class="w-full border p-2 rounded-xl mb-3" placeholder="01xxxxxxxxx">
+  <div id="payBox" class="bg-yellow-50 border p-3 rounded-xl mb-2">
+<p>اشتراكك: <span id="daysLeft">اول شهر مجاني</span></p>
+<p>بعد الشهر المجاني ادفع 500 على اتصالات كاش: <b>01121407576</b></p>
+<input id="subCode" class="w-full border p-2 rounded-xl mb-2" placeholder="اكتب الكود ET-XXXX">
+<button onclick="activateCode()" class="w-full bg-yellow-500 py-2 rounded-xl font-bold">تفعيل الكود</button>
+  </div>
 <button onclick="goOnline()" class="w-full bg-black text-white py-3 rounded-xl font-bold">ابقى متاح للشغل ✅</button>
 <div id="d-status" class="mt-3 text-center font-bold"></div>
 <h3 class="font-bold mt-5 mb-2">الطلبات اللي جاية:</h3>
@@ -71,9 +77,50 @@ function sendRequest(){
   socket.emit('new-request', data);
   document.getElementById('p-status').innerText = 'تم ارسال طلبك ✅ مستني سواق يقبله...';
 }
+  function activateCode(){
+let c = document.getElementById("subCode").value.trim();
+let codes = JSON.parse(localStorage.getItem("codes") || "[]");
+let found = codes.find(x => x.code === c && !x.used);
+if(!found){ alert("الكود غلط او مستخدم"); return; }
+found.used = true;
+localStorage.setItem("codes", JSON.stringify(codes));
+let expire = Date.now() + 30*24*60*60*1000;
+localStorage.setItem("subExpire", expire);
+localStorage.setItem("isFreeMonth", "no");
+alert("تم التفعيل! شغال معاك 30 يوم");
+showDaysLeft();
+}
+
+function checkSub(){
+let exp = localStorage.getItem("subExpire") || 0;
+if(!exp){
+let freeExpire = Date.now() + 30*24*60*60*1000;
+localStorage.setItem("subExpire", freeExpire);
+localStorage.setItem("isFreeMonth", "yes");
+alert("مبروك! ليك أول شهر مجاني - 30 يوم");
+return true;
+}
+if(Date.now() > exp){
+alert("الشهر المجاني خلص! جدد بـ 500 على 01121407576");
+return false;
+}
+return true;
+}
+
+function showDaysLeft(){
+let exp = localStorage.getItem("subExpire") || 0;
+if(!exp) return;
+let days = Math.ceil((exp - Date.now()) / (24*60*60*1000));
+let msg = localStorage.getItem("isFreeMonth") === "yes" ? "مجاني - فاضل " : "مدفوع - فاضل ";
+let el = document.getElementById("daysLeft");
+if(el) el.innerText = msg + days + " يوم";
+}
 function goOnline(){
   const driver = { name: document.getElementById('d-name').value, car: document.getElementById('d-car').value, area: document.getElementById('d-area').value, phone: document.getElementById('d-phone').value };
+  if(!checkSub()) return;
+showDaysLeft();
   if(!driver.name || !driver.car){ alert('كمل بياناتك'); return; }
+  startGPS();
   socket.emit('driver-online', driver);
   document.getElementById('d-status').innerText = 'انت دلوقتي متاح ✅ مستني طلبات...';
 }
