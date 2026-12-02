@@ -104,9 +104,7 @@ const socket = io();
 function showTab(t){
   document.getElementById('tab-passenger').classList.toggle('hidden', t!=='passenger');
   document.getElementById('tab-driver').classList.toggle('hidden', t!=='driver');
-  document.getElementById('btn-pass').className = t==='passenger' ? 'flex-1 bg-green-600 text-white py-2 rounded-xl font-bold' : 'flex-1 bg-gray-200 py-2 rounded-xl font-bold';
-  document.getElementById('btn-driver').className = t==='driver' ? 'flex-1 bg-black text-white py-2 rounded-xl font-bold' : 'flex-1 bg-gray-200 py-2 rounded-xl font-bold';
-}
+  }
 function sendRequest(){
   const data = { name: document.getElementById('p-name').value, from: document.getElementById('p-from').value, to: document.getElementById('p-to').value, phone: document.getElementById('p-phone').value, time: new Date().toLocaleTimeString('ar-EG') };
   if(!data.name || !data.from || !data.to){ alert('كمل البيانات الأول'); return; }
