@@ -108,7 +108,7 @@ function enterApp(){
 </div>
 
 <script>
-const socket = (typeof io !== 'undefined' ? io() : {on(){}, emit(){}});
+const socket = (typeof io !== 'undefined' ? io('https://wassilny-egypt.onrender.com', { transports: ['websocket','polling'] }) : {on(){}, emit(){}});
 function showTab(t){
   document.getElementById('tab-passenger').classList.toggle('hidden', t!=='passenger');
   document.getElementById('tab-driver').classList.toggle('hidden', t!=='driver');
