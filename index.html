@@ -190,5 +190,6 @@ socket.on('counter-offer-received', (d)=>{
   if(ok){ socket.emit('accept-counter', {driver: d.driver, price: d.price}); document.getElementById('p-status').innerText = 'اتفقتوا على ' + d.price + ' جنيه 🎉'; }
   else { socket.emit('reject-counter', {driver: d.driver}); document.getElementById('p-status').innerText = 'رفضت سعر الكابتن، مستني كابتن تاني...'; }
 });
+  <!-- تحديث -->
 </body>
 </html>
